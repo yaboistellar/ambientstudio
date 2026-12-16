@@ -567,17 +567,6 @@ main {
   font-size: 1.15rem;
 }
 
-.boop-counter-badge {
-  font-family: var(--font-body);
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 0.2rem 0.65rem;
-  background: rgba(255, 94, 0, 0.2);
-  color: var(--orange-ember);
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 94, 0, 0.35);
-}
-
 /* ==========================================================================
    Hero Section (Apple Keynote Product Aesthetics)
    ========================================================================== */

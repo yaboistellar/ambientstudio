@@ -582,24 +582,7 @@
     renderScope();
   }
 
-  // --- 3. Interactive Duck Booper & Confetti / Floating Badges ---
-  let boopCount = 0;
-
-  function initDuckBooper() {
-    const boopBtn = document.getElementById('boopDuckBtn');
-    const boopBadge = document.getElementById('boopCountBadge');
-    if (!boopBtn || !boopBadge) return;
-
-    boopBtn.addEventListener('click', (e) => {
-      boopCount++;
-      boopBadge.textContent = `${boopCount} boops!`;
-      window.triggerSillyQuack();
-      spawnFloatingToast(e.clientX, e.clientY, '+1 Quack!');
-      window.announceA11y(`Duck booped! Total: ${boopCount} boops.`);
-    });
-  }
-
-  // --- 4. Emergency Silly Button / Procrastination Clicker ---
+  // --- 3. Emergency Silly Button / Procrastination Clicker ---
   let sillyPoints = 0;
   const achievements = [
     { threshold: 1, text: '"First step into magnificent goofiness!"' },
@@ -2165,7 +2148,6 @@
     initMobileNav();
     initArcadeMusic();
     initScopeCanvas();
-    initDuckBooper();
     initEmergencyButton();
     initAmbientCanvas();
     initBackToTop();
