@@ -1061,7 +1061,7 @@
   window.openWishlistModal = function (gameTitle) {
     const nameEl = document.getElementById('wishlistGameName');
     const counterEl = document.getElementById('wishlistCounterNumber');
-    if (nameEl) nameEl.textContent = gameTitle || 'Duck Drift: Speedway Mayhem';
+    if (nameEl) nameEl.textContent = gameTitle || 'Untitled Setup Game';
 
     wishlistCount++;
     if (counterEl) counterEl.textContent = wishlistCount.toLocaleString();
@@ -1089,9 +1089,9 @@
   };
 
   // Standalone Demo Package Generator
-  let currentDemoTitle = 'Capybara Zero-G';
+  let currentDemoTitle = 'Untitled Setup Game';
   window.downloadGameDemo = function (gameTitle) {
-    currentDemoTitle = gameTitle || 'Capybara Zero-G';
+    currentDemoTitle = gameTitle || 'Untitled Setup Game';
     window.openModal('demoModal');
 
     const targetEl = document.getElementById('demoTargetTitle');
@@ -1165,7 +1165,7 @@
 
     if (formView) formView.style.display = 'block';
     if (passView) passView.style.display = 'none';
-    if (assigned) assigned.textContent = gameTitle || 'Lawnmower in The Quantum Void';
+    if (assigned) assigned.textContent = gameTitle || 'Untitled Setup Game';
     if (input) {
       input.value = '';
       setTimeout(() => input.focus(), 200);
