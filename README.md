@@ -20,9 +20,6 @@
 | Game | Genre | Highlight |
 |---|---|---|
 | **Untitled Setup Game** | Physics / Arcade | Turbo drifting duck dodging bread crumbs & traffic cone chaos. |
-| **Untitled Setup Game** | High-Velocity Food | Superheated butter trajectories, knife dodges, and supersonic bagel physics. |
-| **Untitled Setup Game** | Cozy / Space Drift | Newton's laws meet maximum relaxation among zero-G floating watermelons. |
-| **Untitled Setup Game** | Chaos Physics | High-RPM mechanical rampage reclaiming suburban backyards. |
 
 ---
 
