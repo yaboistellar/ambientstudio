@@ -757,7 +757,7 @@ main {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #020203;
+  background: #FFFFFF;
   border-radius: var(--radius-hero-card);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 70px -20px rgba(255, 94, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
@@ -771,7 +771,7 @@ main {
 .featured-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.8s var(--apple-ease);
 }
 
@@ -1009,7 +1009,7 @@ main {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #020202;
+  background: #FFFFFF;
   border-radius: var(--radius-card-sm);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
@@ -1017,7 +1017,7 @@ main {
 .project-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.8s var(--apple-ease);
 }
 
@@ -1114,6 +1114,7 @@ main {
 .game-card-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   margin-top: 0.5rem;
 }
@@ -1825,6 +1826,7 @@ main {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
+  background: #FFFFFF;
   border-radius: var(--radius-card-sm);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -1832,7 +1834,7 @@ main {
 .game-full-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.8s var(--apple-ease);
 }
 
