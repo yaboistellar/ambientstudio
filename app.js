@@ -8,8 +8,6 @@
 
   // --- 1. Audio Engine & Sound Synthesis (Web Audio API) ---
   let audioCtx = null;
-  let isArcadeMusicActive = false;
-  let musicInterval = null;
 
   function getAudioContext() {
     if (!audioCtx) {
@@ -311,150 +309,252 @@
     });
   };
 
-  // --- Arcade Background Chiptune Melody Toggle ---
-  function initArcadeMusic() {
-    const btn = document.getElementById('soundToggleBtn');
-    const label = document.getElementById('soundStateLabel');
-    const emoji = document.getElementById('soundEmoji');
-    if (!btn) return;
+  // --- 2. Freeform Manual Sound Lab & Live Analyser Oscilloscope ---
+  let labAnalyser = null;
 
-    btn.addEventListener('click', () => {
-      if (!isArcadeMusicActive) {
-        startArcadeTune();
-      } else {
-        stopArcadeTune();
-      }
-    });
-
-    function startArcadeTune() {
-      const ctx = getAudioContext();
-      isArcadeMusicActive = true;
-      btn.classList.add('playing');
-      btn.setAttribute('aria-checked', 'true');
-      label.textContent = 'Arcade Tune: ON';
-      emoji.textContent = '🔊';
-      window.announceA11y('Arcade tune turned on');
-
-      const notes = [261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66];
-      let step = 0;
-
-      musicInterval = setInterval(() => {
-        if (!isArcadeMusicActive) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        // Authentic warm 8-bit triangle lead with audible presence
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(notes[step % notes.length], now);
-
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.35, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.25);
-
-        // Bouncy bass pulse every other beat for full arcade fullness
-        if (step % 2 === 0) {
-          const bassOsc = ctx.createOscillator();
-          const bassGain = ctx.createGain();
-          bassOsc.type = 'sine';
-          bassOsc.frequency.setValueAtTime(notes[step % notes.length] / 2, now);
-
-          bassGain.gain.setValueAtTime(0.001, now);
-          bassGain.gain.linearRampToValueAtTime(0.30, now + 0.03);
-          bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-          bassOsc.connect(bassGain);
-          bassGain.connect(ctx.destination);
-
-          bassOsc.start(now);
-          bassOsc.stop(now + 0.25);
-        }
-
-        step++;
-      }, 260);
+  function ensureLabAnalyser(ctx) {
+    if (!labAnalyser) {
+      labAnalyser = ctx.createAnalyser();
+      labAnalyser.fftSize = 2048;
+      labAnalyser.smoothingTimeConstant = 0.85;
+      labAnalyser.connect(ctx.destination);
     }
-
-    function stopArcadeTune() {
-      isArcadeMusicActive = false;
-      btn.classList.remove('playing');
-      btn.setAttribute('aria-checked', 'false');
-      label.textContent = 'Arcade Tune: Off';
-      emoji.textContent = '🎵';
-      window.announceA11y('Arcade tune turned off');
-      if (musicInterval) {
-        clearInterval(musicInterval);
-        musicInterval = null;
-      }
-    }
+    return labAnalyser;
   }
 
-  // --- 2. Live Goofy Waveform Canvas & Soundboard Interaction ---
-  let scopeWaveFreq = 340;
-  let scopeWaveIntensity = 1.0;
-  let scopePhase = 0;
-
-  function notifyScopePulse(freq, label, intensity = 1.0) {
-    scopeWaveFreq = freq;
-    scopeWaveIntensity = intensity;
+  function notifyScopePulse(freq, label) {
     const lastSoundText = document.getElementById('lastSoundPlayedText');
+    if (lastSoundText && label) lastSoundText.textContent = label;
     const liveFreqNumber = document.getElementById('liveFreqNumber');
-    if (lastSoundText) lastSoundText.textContent = label;
-    if (liveFreqNumber) liveFreqNumber.textContent = `${freq} Hz ACTIVE!`;
+    if (liveFreqNumber && freq) liveFreqNumber.textContent = `${Math.round(freq)} Hz`;
   }
 
   function initScopeCanvas() {
     const canvas = document.getElementById('scopeCanvas');
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx2d = canvas.getContext('2d');
 
-    // Attach soundboard buttons
-    document.getElementById('soundBtnQuack')?.addEventListener('click', () => {
-      highlightPreset('soundBtnQuack');
-      window.triggerSillyQuack();
-      window.announceA11y('Playing sound: The Mega Duck Honk');
-    });
-    document.getElementById('soundBtnBoing')?.addEventListener('click', () => {
-      highlightPreset('soundBtnBoing');
-      window.triggerSillyBoing();
-      window.announceA11y('Playing sound: The Trampoline Sprog');
-    });
-    document.getElementById('soundBtnLaser')?.addEventListener('click', () => {
-      highlightPreset('soundBtnLaser');
-      window.triggerSillyLaser();
-      window.announceA11y('Playing sound: Space Cheese Blaster');
-    });
-    document.getElementById('soundBtnWomp')?.addEventListener('click', () => {
-      highlightPreset('soundBtnWomp');
-      window.triggerSillyWomp();
-      window.announceA11y('Playing sound: Sad Trombone of Defeat');
-    });
-    document.getElementById('soundBtnEngine')?.addEventListener('click', () => {
-      highlightPreset('soundBtnEngine');
-      window.triggerSillyEngine();
-      window.announceA11y('Playing sound: Void Pull-Cord Rev');
-    });
-    document.getElementById('soundBtnChime')?.addEventListener('click', () => {
-      highlightPreset('soundBtnChime');
-      window.triggerChime();
-      window.announceA11y('Playing sound: The Steam Wishlist Arpeggio');
-    });
-    document.getElementById('soundBtnFanfare')?.addEventListener('click', () => {
-      highlightPreset('soundBtnFanfare');
-      window.triggerSillyFanfare();
-      window.fireConfetti();
-      window.announceA11y('Playing sound: Champion Confetti Fanfare');
-    });
+    const defaults = {
+      wave: 'sine',
+      freq: 440,
+      sweep: 0,
+      cutoff: 4000,
+      res: 1,
+      modRate: 0,
+      modDepth: 0,
+      attack: 0.02,
+      release: 0.4,
+      volume: 60
+    };
+    const state = { ...defaults };
 
-    // Custom Live Synthesizer Playground Controls
-    let customWaveType = 'sawtooth';
-    let customFreqVal = 440;
+    // DOM refs
+    const freqSlider = document.getElementById('freqSlider');
+    const sweepSlider = document.getElementById('sweepSlider');
+    const cutoffSlider = document.getElementById('cutoffSlider');
+    const resSlider = document.getElementById('resSlider');
+    const modRateSlider = document.getElementById('modRateSlider');
+    const modDepthSlider = document.getElementById('modDepthSlider');
+    const attackSlider = document.getElementById('attackSlider');
+    const releaseSlider = document.getElementById('releaseSlider');
+    const volumeSlider = document.getElementById('volumeSlider');
 
+    const freqDisplay = document.getElementById('freqSliderDisplay');
+    const sweepDisplay = document.getElementById('sweepSliderDisplay');
+    const cutoffDisplay = document.getElementById('cutoffSliderDisplay');
+    const resDisplay = document.getElementById('resSliderDisplay');
+    const modRateDisplay = document.getElementById('modRateSliderDisplay');
+    const modDepthDisplay = document.getElementById('modDepthSliderDisplay');
+    const attackDisplay = document.getElementById('attackSliderDisplay');
+    const releaseDisplay = document.getElementById('releaseSliderDisplay');
+    const volumeDisplay = document.getElementById('volumeSliderDisplay');
+
+    const liveBadge = document.getElementById('liveFreqNumber');
+    const statusText = document.getElementById('synthStatusText');
+    const lastText = document.getElementById('lastSoundPlayedText');
+    const playBtn = document.getElementById('playCustomToneBtn');
+    const droneBtn = document.getElementById('droneToggleBtn');
+    const exportBtn = document.getElementById('exportWavBtn');
+    const resetBtn = document.getElementById('synthResetBtn');
+    const xyPad = document.getElementById('synthXYPad');
+    const xyCursor = document.getElementById('xyCursor');
+    const xyCrossX = document.getElementById('xyCrosshairX');
+    const xyCrossY = document.getElementById('xyCrosshairY');
+
+    // Continuous voice handle for drone / XY / keyboard
+    let activeVoice = null;
+    let isDroneActive = false;
+    let isXYActive = false;
+    const heldKeys = new Map();
+
+    function formatCutoff(hz) {
+      return hz >= 1000 ? `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1)} kHz` : `${Math.round(hz)} Hz`;
+    }
+
+    function updateReadouts() {
+      if (freqDisplay) freqDisplay.textContent = `${Math.round(state.freq)} Hz`;
+      if (sweepDisplay) sweepDisplay.textContent = `${state.sweep > 0 ? '+' : ''}${Math.round(state.sweep)} Hz`;
+      if (cutoffDisplay) cutoffDisplay.textContent = formatCutoff(state.cutoff);
+      if (resDisplay) resDisplay.textContent = Number(state.res).toFixed(1);
+      if (modRateDisplay) modRateDisplay.textContent = `${Number(state.modRate).toFixed(state.modRate % 1 ? 1 : 0)} Hz`;
+      if (modDepthDisplay) modDepthDisplay.textContent = `${Math.round(state.modDepth)} Hz`;
+      if (attackDisplay) attackDisplay.textContent = `${Number(state.attack).toFixed(2)} s`;
+      if (releaseDisplay) releaseDisplay.textContent = `${Number(state.release).toFixed(2)} s`;
+      if (volumeDisplay) volumeDisplay.textContent = `${Math.round(state.volume)}%`;
+      if (liveBadge) liveBadge.textContent = `${Math.round(state.freq)} Hz · ${state.wave.toUpperCase()}`;
+      updateXYCursorFromState();
+    }
+
+    function updateXYCursorFromState() {
+      if (!xyCursor || !xyCrossX || !xyCrossY) return;
+      const xPct = Math.max(0, Math.min(1, (Math.log(state.freq / 50)) / Math.log(2000 / 50))) * 100;
+      const yPct = (1 - Math.max(0, Math.min(1, (Math.log(state.cutoff / 120)) / Math.log(12000 / 120)))) * 100;
+      xyCursor.style.left = `${xPct}%`;
+      xyCursor.style.top = `${yPct}%`;
+      xyCrossX.style.top = `${yPct}%`;
+      xyCrossY.style.left = `${xPct}%`;
+    }
+
+    function setEngineStatus(text, isActive) {
+      if (statusText) {
+        statusText.textContent = text;
+        statusText.classList.toggle('is-active', Boolean(isActive));
+      }
+    }
+
+    function startContinuousVoice(freqOverride) {
+      const ctx = getAudioContext();
+      const analyser = ensureLabAnalyser(ctx);
+      const now = ctx.currentTime;
+      const freq = freqOverride || state.freq;
+
+      if (activeVoice) {
+        activeVoice.osc.type = state.wave;
+        activeVoice.osc.frequency.setTargetAtTime(freq, now, 0.015);
+        activeVoice.filter.frequency.setTargetAtTime(state.cutoff, now, 0.015);
+        activeVoice.filter.Q.setTargetAtTime(state.res, now, 0.015);
+        activeVoice.mod.frequency.setTargetAtTime(state.modRate, now, 0.015);
+        activeVoice.modGain.gain.setTargetAtTime(state.modRate > 0 ? state.modDepth : 0, now, 0.015);
+        activeVoice.gain.gain.setTargetAtTime((state.volume / 100) * 0.55, now, 0.02);
+        return activeVoice;
+      }
+
+      const osc = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = state.wave;
+      osc.frequency.setValueAtTime(freq, now);
+
+      mod.type = 'sine';
+      mod.frequency.setValueAtTime(state.modRate, now);
+      modGain.gain.setValueAtTime(state.modRate > 0 ? state.modDepth : 0, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(state.cutoff, now);
+      filter.Q.setValueAtTime(state.res, now);
+
+      const peak = (state.volume / 100) * 0.55;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, peak), now + state.attack);
+
+      mod.connect(modGain);
+      modGain.connect(osc.frequency);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(analyser);
+
+      osc.start(now);
+      mod.start(now);
+
+      activeVoice = { osc, mod, modGain, filter, gain };
+      return activeVoice;
+    }
+
+    function stopContinuousVoice() {
+      if (!activeVoice || !audioCtx) return;
+      const voice = activeVoice;
+      activeVoice = null;
+      const now = audioCtx.currentTime;
+      const rel = Math.max(0.04, state.release * 0.5);
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setValueAtTime(Math.max(0.0001, voice.gain.gain.value), now);
+      voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+      voice.osc.stop(now + rel + 0.04);
+      voice.mod.stop(now + rel + 0.04);
+      if (!isDroneActive && !isXYActive && heldKeys.size === 0) {
+        setEngineStatus('Idle', false);
+      }
+    }
+
+    function syncActiveVoice() {
+      if (!activeVoice || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      activeVoice.osc.type = state.wave;
+      activeVoice.osc.frequency.setTargetAtTime(state.freq, now, 0.015);
+      activeVoice.filter.frequency.setTargetAtTime(state.cutoff, now, 0.015);
+      activeVoice.filter.Q.setTargetAtTime(state.res, now, 0.015);
+      activeVoice.mod.frequency.setTargetAtTime(state.modRate, now, 0.015);
+      activeVoice.modGain.gain.setTargetAtTime(state.modRate > 0 ? state.modDepth : 0, now, 0.015);
+      activeVoice.gain.gain.setTargetAtTime((state.volume / 100) * 0.55, now, 0.02);
+    }
+
+    function triggerOneShot(freqOverride, noteLabel) {
+      const ctx = getAudioContext();
+      const analyser = ensureLabAnalyser(ctx);
+      const now = ctx.currentTime;
+      const startFreq = freqOverride || state.freq;
+      const endFreq = Math.max(25, Math.min(8000, startFreq + state.sweep));
+      const totalDur = state.attack + state.release;
+
+      const osc = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = state.wave;
+      osc.frequency.setValueAtTime(startFreq, now);
+      if (state.sweep !== 0) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + totalDur);
+      }
+
+      mod.type = 'sine';
+      mod.frequency.setValueAtTime(state.modRate, now);
+      modGain.gain.setValueAtTime(state.modRate > 0 ? state.modDepth : 0, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(state.cutoff, now);
+      filter.Q.setValueAtTime(state.res, now);
+
+      const peak = Math.max(0.0001, (state.volume / 100) * 0.55);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + state.attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
+
+      mod.connect(modGain);
+      modGain.connect(osc.frequency);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(analyser);
+
+      osc.start(now);
+      mod.start(now);
+      osc.stop(now + totalDur + 0.04);
+      mod.stop(now + totalDur + 0.04);
+
+      setEngineStatus('Playing', true);
+      if (lastText) {
+        lastText.textContent = `${noteLabel ? noteLabel + ' · ' : ''}${state.wave.toUpperCase()} ${Math.round(startFreq)} Hz`;
+      }
+      setTimeout(() => {
+        if (!activeVoice) setEngineStatus('Idle', false);
+      }, totalDur * 1000 + 60);
+    }
+
+    // Bind waveform buttons
     document.querySelectorAll('.waveform-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.waveform-btn').forEach((b) => {
@@ -463,122 +563,283 @@
         });
         btn.classList.add('active');
         btn.setAttribute('aria-pressed', 'true');
-        customWaveType = btn.dataset.wave || 'sawtooth';
-        window.announceA11y(`Selected ${customWaveType} waveform`);
+        state.wave = btn.dataset.wave || 'sine';
+        updateReadouts();
+        syncActiveVoice();
       });
     });
 
-    const freqInput = document.getElementById('freqSlider');
-    const freqBadge = document.getElementById('freqSliderDisplay');
-    if (freqInput && freqBadge) {
-      freqInput.setAttribute('aria-valuenow', '440');
-      freqInput.setAttribute('aria-valuetext', '440 Hertz');
-      freqInput.addEventListener('input', (e) => {
-        customFreqVal = parseInt(e.target.value, 10);
-        freqBadge.textContent = `${customFreqVal} Hz`;
-        freqInput.setAttribute('aria-valuenow', customFreqVal);
-        freqInput.setAttribute('aria-valuetext', `${customFreqVal} Hertz`);
+    // Bind sliders
+    function bindSlider(el, key, parser = parseFloat) {
+      if (!el) return;
+      el.addEventListener('input', (e) => {
+        state[key] = parser(e.target.value);
+        updateReadouts();
+        syncActiveVoice();
       });
     }
+    bindSlider(freqSlider, 'freq');
+    bindSlider(sweepSlider, 'sweep');
+    bindSlider(cutoffSlider, 'cutoff');
+    bindSlider(resSlider, 'res');
+    bindSlider(modRateSlider, 'modRate');
+    bindSlider(modDepthSlider, 'modDepth');
+    bindSlider(attackSlider, 'attack');
+    bindSlider(releaseSlider, 'release');
+    bindSlider(volumeSlider, 'volume');
 
-    const playCustomBtn = document.getElementById('playCustomToneBtn');
-    if (playCustomBtn) {
-      playCustomBtn.addEventListener('click', () => {
-        const ctx = getAudioContext();
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+    // Trigger & Drone buttons
+    playBtn?.addEventListener('click', () => triggerOneShot());
 
-        osc.type = customWaveType;
-        osc.frequency.setValueAtTime(customFreqVal, now);
+    droneBtn?.addEventListener('click', () => {
+      isDroneActive = !isDroneActive;
+      droneBtn.setAttribute('aria-pressed', String(isDroneActive));
+      droneBtn.classList.toggle('is-active', isDroneActive);
+      const labelSpan = droneBtn.querySelector('span');
+      if (isDroneActive) {
+        if (labelSpan) labelSpan.textContent = 'Stop Drone';
+        startContinuousVoice();
+        setEngineStatus('Drone Active', true);
+        if (lastText) lastText.textContent = `Drone · ${state.wave.toUpperCase()} ${Math.round(state.freq)} Hz`;
+      } else {
+        if (labelSpan) labelSpan.textContent = 'Hold Drone';
+        stopContinuousVoice();
+      }
+    });
 
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.58, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.4);
-
-        notifyScopePulse(customFreqVal, `Custom ${customWaveType.toUpperCase()} ${customFreqVal}Hz`, 2.2);
-        window.showComicSoundBubble(playCustomBtn, `*BZZT!* ${customFreqVal}Hz`);
+    // Reset button
+    resetBtn?.addEventListener('click', () => {
+      Object.assign(state, defaults);
+      if (freqSlider) freqSlider.value = defaults.freq;
+      if (sweepSlider) sweepSlider.value = defaults.sweep;
+      if (cutoffSlider) cutoffSlider.value = defaults.cutoff;
+      if (resSlider) resSlider.value = defaults.res;
+      if (modRateSlider) modRateSlider.value = defaults.modRate;
+      if (modDepthSlider) modDepthSlider.value = defaults.modDepth;
+      if (attackSlider) attackSlider.value = defaults.attack;
+      if (releaseSlider) releaseSlider.value = defaults.release;
+      if (volumeSlider) volumeSlider.value = defaults.volume;
+      document.querySelectorAll('.waveform-btn').forEach((b) => {
+        const active = b.dataset.wave === defaults.wave;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
       });
+      updateReadouts();
+      syncActiveVoice();
+    });
+
+    // Download .WAV via OfflineAudioContext
+    exportBtn?.addEventListener('click', async () => {
+      const sampleRate = 44100;
+      const totalDur = Math.max(0.2, state.attack + state.release);
+      const length = Math.ceil(sampleRate * (totalDur + 0.05));
+      const offline = new OfflineAudioContext(1, length, sampleRate);
+
+      const osc = offline.createOscillator();
+      const mod = offline.createOscillator();
+      const modGain = offline.createGain();
+      const filter = offline.createBiquadFilter();
+      const gain = offline.createGain();
+
+      osc.type = state.wave;
+      osc.frequency.setValueAtTime(state.freq, 0);
+      if (state.sweep !== 0) {
+        const endFreq = Math.max(25, Math.min(8000, state.freq + state.sweep));
+        osc.frequency.exponentialRampToValueAtTime(endFreq, totalDur);
+      }
+      mod.type = 'sine';
+      mod.frequency.setValueAtTime(state.modRate, 0);
+      modGain.gain.setValueAtTime(state.modRate > 0 ? state.modDepth : 0, 0);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(state.cutoff, 0);
+      filter.Q.setValueAtTime(state.res, 0);
+
+      const peak = Math.max(0.0001, (state.volume / 100) * 0.75);
+      gain.gain.setValueAtTime(0.0001, 0);
+      gain.gain.linearRampToValueAtTime(peak, state.attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, totalDur);
+
+      mod.connect(modGain);
+      modGain.connect(osc.frequency);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(offline.destination);
+      osc.start(0);
+      mod.start(0);
+      osc.stop(totalDur + 0.02);
+      mod.stop(totalDur + 0.02);
+
+      const rendered = await offline.startRendering();
+      const wavBlob = encodeWavPCM16(rendered);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(wavBlob);
+      a.download = `ambient-sound-${state.wave}-${Math.round(state.freq)}hz.wav`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+      if (lastText) lastText.textContent = `Exported ${a.download}`;
+    });
+
+    function encodeWavPCM16(audioBuffer) {
+      const samples = audioBuffer.getChannelData(0);
+      const buf = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buf);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, audioBuffer.sampleRate, true);
+      view.setUint32(28, audioBuffer.sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([buf], { type: 'audio/wav' });
     }
 
-    function highlightPreset(id) {
-      document.querySelectorAll('.preset-card').forEach((el) => el.classList.remove('active'));
-      document.getElementById(id)?.classList.add('active');
+    // Freeform XY Pad
+    if (xyPad) {
+      const updateFromPointer = (e) => {
+        const rect = xyPad.getBoundingClientRect();
+        const xNorm = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const yNorm = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        state.freq = Math.round(50 * Math.pow(2000 / 50, xNorm));
+        state.cutoff = Math.round(120 * Math.pow(12000 / 120, 1 - yNorm));
+        if (freqSlider) freqSlider.value = state.freq;
+        if (cutoffSlider) cutoffSlider.value = state.cutoff;
+        updateReadouts();
+        startContinuousVoice();
+        setEngineStatus('XY Pad', true);
+        if (lastText) lastText.textContent = `XY · ${Math.round(state.freq)} Hz / ${formatCutoff(state.cutoff)}`;
+      };
+
+      xyPad.addEventListener('pointerdown', (e) => {
+        isXYActive = true;
+        xyPad.classList.add('is-active');
+        xyPad.setPointerCapture(e.pointerId);
+        updateFromPointer(e);
+      });
+      xyPad.addEventListener('pointermove', (e) => {
+        if (!isXYActive) return;
+        updateFromPointer(e);
+      });
+      const endXY = () => {
+        if (!isXYActive) return;
+        isXYActive = false;
+        xyPad.classList.remove('is-active');
+        if (!isDroneActive && heldKeys.size === 0) stopContinuousVoice();
+      };
+      xyPad.addEventListener('pointerup', endXY);
+      xyPad.addEventListener('pointercancel', endXY);
     }
 
+    // Playable Keyboard (Mouse/Touch + Computer Keys)
+    const keyMap = new Map();
+    document.querySelectorAll('.synth-key').forEach((keyEl) => {
+      const freq = parseFloat(keyEl.dataset.freq);
+      const note = keyEl.dataset.note;
+      const shortcut = keyEl.dataset.key;
+      if (shortcut) keyMap.set(shortcut, keyEl);
+
+      keyEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        state.freq = Math.round(freq);
+        if (freqSlider) freqSlider.value = state.freq;
+        updateReadouts();
+        keyEl.classList.add('is-pressed');
+        triggerOneShot(freq, note);
+      });
+      const releaseKey = () => keyEl.classList.remove('is-pressed');
+      keyEl.addEventListener('pointerup', releaseKey);
+      keyEl.addEventListener('pointerleave', releaseKey);
+      keyEl.addEventListener('pointercancel', releaseKey);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const keyEl = keyMap.get(e.key.toLowerCase());
+      if (!keyEl) return;
+      const freq = parseFloat(keyEl.dataset.freq);
+      const note = keyEl.dataset.note;
+      heldKeys.set(e.key.toLowerCase(), true);
+      state.freq = Math.round(freq);
+      if (freqSlider) freqSlider.value = state.freq;
+      updateReadouts();
+      keyEl.classList.add('is-pressed');
+      triggerOneShot(freq, note);
+    });
+    document.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (!heldKeys.has(k)) return;
+      heldKeys.delete(k);
+      keyMap.get(k)?.classList.remove('is-pressed');
+    });
+
+    updateReadouts();
+
+    // Real-time AnalyserNode Oscilloscope
+    const timeData = new Uint8Array(1024);
     function renderScope() {
       const w = canvas.width;
       const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+      ctx2d.clearRect(0, 0, w, h);
 
-      // Grid Lines
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x <= w; x += 60) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
+      // Subtle flat grid
+      ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx2d.lineWidth = 1;
+      for (let x = 0; x <= w; x += 64) {
+        ctx2d.beginPath();
+        ctx2d.moveTo(x, 0);
+        ctx2d.lineTo(x, h);
+        ctx2d.stroke();
       }
-      for (let y = 0; y <= h; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-
-      // Center Line
-      ctx.strokeStyle = 'rgba(255, 94, 0, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(w, h / 2);
-      ctx.stroke();
-
-      // Bouncy Waveform
-      scopePhase += 0.08;
-      const centerY = h / 2;
-      const baseAmp = 35 * scopeWaveIntensity;
-
-      ctx.save();
-      ctx.beginPath();
-      for (let x = 0; x < w; x++) {
-        const norm = x / w;
-        const wave =
-          Math.sin(norm * 18 + scopePhase) * baseAmp +
-          Math.sin(norm * 34 - scopePhase * 1.5) * (baseAmp * 0.4) +
-          Math.sin(norm * 8 + scopePhase * 2) * (baseAmp * 0.3);
-
-        const y = centerY + wave;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      for (let y = 0; y <= h; y += 55) {
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, y);
+        ctx2d.lineTo(w, y);
+        ctx2d.stroke();
       }
 
-      const grad = ctx.createLinearGradient(0, 0, w, 0);
-      grad.addColorStop(0, '#FFAE19');
-      grad.addColorStop(0.5, '#FF5E00');
-      grad.addColorStop(1, '#EA580C');
+      // Center axis
+      ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, h / 2);
+      ctx2d.lineTo(w, h / 2);
+      ctx2d.stroke();
 
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 3.2;
-      ctx.shadowColor = '#FF5E00';
-      ctx.shadowBlur = 10;
-      ctx.stroke();
-      ctx.restore();
+      // Real waveform trace
+      ctx2d.strokeStyle = '#FF5E00';
+      ctx2d.lineWidth = 2.25;
+      ctx2d.beginPath();
 
-      // Decay scope intensity smoothly back to normal
-      if (scopeWaveIntensity > 1.0) {
-        scopeWaveIntensity -= 0.03;
+      if (labAnalyser) {
+        labAnalyser.getByteTimeDomainData(timeData);
+        const slice = w / timeData.length;
+        for (let i = 0; i < timeData.length; i++) {
+          const v = timeData[i] / 128.0;
+          const y = (v * h) / 2;
+          if (i === 0) ctx2d.moveTo(0, y);
+          else ctx2d.lineTo(i * slice, y);
+        }
+      } else {
+        ctx2d.moveTo(0, h / 2);
+        ctx2d.lineTo(w, h / 2);
       }
+      ctx2d.stroke();
 
       requestAnimationFrame(renderScope);
     }
-
     renderScope();
   }
 
@@ -2146,7 +2407,6 @@
   // --- Initialize on DOM Loaded ---
   document.addEventListener('DOMContentLoaded', () => {
     initMobileNav();
-    initArcadeMusic();
     initScopeCanvas();
     initEmergencyButton();
     initAmbientCanvas();
