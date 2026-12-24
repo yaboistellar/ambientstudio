@@ -85,8 +85,9 @@
         <!-- Filter & Search Controls Bar -->
         <div class="games-filter-bar">
           <div class="filter-pills-row" id="filterPillsRow" role="tablist" aria-label="Game categories">
-            <button class="filter-pill active" data-filter="all" role="tab" aria-selected="true">All Silly Games (1)</button>
+            <button class="filter-pill active" data-filter="all" role="tab" aria-selected="true">All (2)</button>
             <button class="filter-pill" data-filter="arcade" role="tab" aria-selected="false">Arcade Chaos</button>
+            <button class="filter-pill" data-filter="app" role="tab" aria-selected="false">Apps</button>
             <button class="filter-pill" data-filter="food" role="tab" aria-selected="false">Carb Survival </button>
             <button class="filter-pill" data-filter="cozy" role="tab" aria-selected="false">Cozy Chill</button>
             <button class="filter-pill" data-filter="physics" role="tab" aria-selected="false">Absurd Physics</button>
@@ -137,6 +138,36 @@
                 <button class="btn-secondary btn-bouncy" onclick="window.triggerSillyQuack(this)">
                   <span>Quack Demo</span>
                 </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- App 01: SkeuoNote -->
+          <article class="game-full-card" data-category="app" data-title="SkeuoNote">
+            <div class="game-full-media media-placeholder" aria-label="SkeuoNote app preview placeholder">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="13" y2="17"></line>
+              </svg>
+              <span class="media-placeholder-title">SkeuoNote</span>
+              <div class="game-status-badge badge-new">APP</div>
+              <div class="game-category-tag">GOOGLE PLAY</div>
+            </div>
+            <div class="game-full-content">
+              <div class="game-header-row">
+                <h2 class="game-full-title">SkeuoNote</h2>
+                <span class="game-score-pill">APP</span>
+              </div>
+              <p class="game-full-desc">
+                iOS 6 style notepad app with in-build cloud sync
+              </p>
+
+              <div class="game-card-footer">
+                <a href="#" class="btn-primary btn-bouncy" onclick="event.preventDefault();">
+                  <span>Get app on Google Play</span>
+                </a>
               </div>
             </div>
           </article>
@@ -227,6 +258,7 @@
         <div class="footer-links-col">
           <span class="f-col-header">SILLY CREATIONS</span>
           <span class="f-link-item">Untitled Setup Game</span>
+          <span class="f-link-item">SkeuoNote</span>
         </div>
 
         <div class="footer-links-col">
